@@ -48,6 +48,41 @@
       color: var(--light-gray);
     }
 
+    .sync-bar {
+      margin-top: 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.88rem;
+    }
+
+    .sync-status {
+      background-color: rgba(53, 53, 53, 0.45);
+      color: var(--white);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-auth {
+      background-color: var(--white);
+      color: var(--navy);
+      border: 1.5px solid var(--white);
+      padding: 0.32rem 0.85rem;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-auth:hover {
+      background-color: var(--light-gray);
+      color: var(--charcoal);
+    }
+
     .container {
       max-width: 1120px;
       margin: 1.5rem auto;
@@ -442,6 +477,10 @@
   <header>
     <h1>My Digital Recipe Repository</h1>
     <p>Filter by craving, tap any recipe for details, or add your own dishes below.</p>
+    <div class="sync-bar">
+      <span class="sync-status" id="syncStatus">Sign in with Google to sync across devices</span>
+      <button type="button" class="btn-auth" id="authBtn">Sign in with Google</button>
+    </div>
   </header>
 
   <main class="container">
@@ -606,7 +645,35 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      onSnapshot,
+      query,
+      orderBy
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Replace with your Firebase Web App config from Firebase Console
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
     const CATEGORY_TAGS = [
       "High protein",
       "No onion",
@@ -628,34 +695,21 @@
 
     const DEFAULT_RECIPES = [];
 
-    const STORAGE_KEY = "digital_recipe_repo_v1";
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
 
-    function loadRecipes() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-      } catch (e) {
-        console.warn("Could not read saved recipes:", e);
-      }
-      return [...DEFAULT_RECIPES];
-    }
-
-    function saveRecipes(recipes) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
-      } catch (e) {
-        console.warn("Could not save recipes:", e);
-      }
-    }
-
-    let recipes = loadRecipes();
+    let recipes = [...DEFAULT_RECIPES];
     let selectedFilterCategories = new Set();
     let selectedFormCategories = new Set();
+    let currentUser = null;
+    let unsubscribeRecipes = null;
 
     // DOM elements
+    const syncStatus = document.getElementById("syncStatus");
+    const authBtn = document.getElementById("authBtn");
+
     const cuisineFilter = document.getElementById("cuisineFilter");
     const difficultyFilter = document.getElementById("difficultyFilter");
     const mealTypeFilter = document.getElementById("mealTypeFilter");
@@ -676,6 +730,77 @@
     const modalTags = document.getElementById("modalTags");
     const modalIngredients = document.getElementById("modalIngredients");
     const modalMethod = document.getElementById("modalMethod");
+
+    function getUserRecipesCollection(uid) {
+      return collection(db, "users", uid, "recipes");
+    }
+
+    function subscribeToUserRecipes(uid) {
+      if (unsubscribeRecipes) {
+        unsubscribeRecipes();
+      }
+      syncStatus.textContent = "Syncing with Firestore...";
+      const q = query(getUserRecipesCollection(uid), orderBy("createdAt", "desc"));
+      unsubscribeRecipes = onSnapshot(
+        q,
+        (snapshot) => {
+          recipes = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          syncStatus.textContent = `Synced as ${currentUser.email || currentUser.displayName}`;
+          renderRecipes();
+        },
+        (err) => {
+          console.warn("Firestore listener error:", err);
+          syncStatus.textContent = "Sync error — check Firestore rules/config";
+        }
+      );
+    }
+
+    async function saveRecipeToCloud(recipe) {
+      if (!currentUser) {
+        alert("Please sign in with Google first to save and sync recipes across devices.");
+        return false;
+      }
+      try {
+        syncStatus.textContent = "Saving to cloud...";
+        await setDoc(doc(getUserRecipesCollection(currentUser.uid), recipe.id), recipe);
+        syncStatus.textContent = `Synced as ${currentUser.email || currentUser.displayName}`;
+        return true;
+      } catch (e) {
+        console.warn("Could not save recipe:", e);
+        syncStatus.textContent = "Save failed — check connection or rules";
+        return false;
+      }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        authBtn.textContent = "Sign out";
+        subscribeToUserRecipes(user.uid);
+      } else {
+        if (unsubscribeRecipes) {
+          unsubscribeRecipes();
+          unsubscribeRecipes = null;
+        }
+        recipes = [...DEFAULT_RECIPES];
+        authBtn.textContent = "Sign in with Google";
+        syncStatus.textContent = "Sign in with Google to sync across devices";
+        renderRecipes();
+      }
+    });
+
+    authBtn.addEventListener("click", async () => {
+      try {
+        if (currentUser) {
+          await signOut(auth);
+        } else {
+          await signInWithPopup(auth, provider);
+        }
+      } catch (e) {
+        console.warn("Auth error:", e);
+        syncStatus.textContent = "Sign-in failed — check Authorized Domains";
+      }
+    });
 
     function buildChips(container, targetSet, onToggle) {
       container.innerHTML = "";
@@ -711,13 +836,14 @@
       const cVal = cuisineFilter.value;
       const dVal = difficultyFilter.value;
       const mVal = mealTypeFilter.value;
+      const recipeCats = Array.isArray(recipe.categories) ? recipe.categories : [];
 
       if (cVal && recipe.cuisine !== cVal) return false;
       if (dVal && recipe.difficulty !== dVal) return false;
       if (mVal && recipe.mealType !== mVal) return false;
 
       for (const cat of selectedFilterCategories) {
-        if (!recipe.categories.includes(cat)) return false;
+        if (!recipeCats.includes(cat)) return false;
       }
       return true;
     }
@@ -744,8 +870,10 @@
       recipeGrid.innerHTML = "";
 
       if (filtered.length === 0) {
-        recipeGrid.innerHTML =
-          '<div class="empty-state">No recipes match this exact combination of filters. Try resetting or loosening a filter.</div>';
+        const message = currentUser
+          ? "No recipes match this exact combination of filters. Try resetting or loosening a filter."
+          : "No recipes to display yet. Sign in with Google above or add a recipe below.";
+        recipeGrid.innerHTML = `<div class="empty-state">${message}</div>`;
         return;
       }
 
@@ -769,11 +897,12 @@
         const tagsWrap = document.createElement("div");
         tagsWrap.className = "active-tags";
 
+        const recipeCats = Array.isArray(recipe.categories) ? recipe.categories : [];
         const allRecipeTags = [
           recipe.cuisine,
           recipe.difficulty,
           recipe.mealType,
-          ...recipe.categories
+          ...recipeCats
         ].filter(Boolean);
 
         allRecipeTags.forEach((tag) => {
@@ -806,7 +935,8 @@
       applyImageWithFallback(modalImage, recipe.image, recipe.name);
 
       modalTags.innerHTML = "";
-      [recipe.cuisine, recipe.difficulty, recipe.mealType, ...recipe.categories]
+      const recipeCats = Array.isArray(recipe.categories) ? recipe.categories : [];
+      [recipe.cuisine, recipe.difficulty, recipe.mealType, ...recipeCats]
         .filter(Boolean)
         .forEach((tag) => {
           const span = document.createElement("span");
@@ -844,7 +974,7 @@
       toggleIcon.textContent = isOpen ? "▲" : "▼";
     });
 
-    addRecipeForm.addEventListener("submit", (e) => {
+    addRecipeForm.addEventListener("submit", async (e) => {
       e.preventDefault();
 
       const newRecipe = {
@@ -856,12 +986,12 @@
         mealType: document.getElementById("newMealType").value,
         categories: Array.from(selectedFormCategories),
         ingredients: document.getElementById("newIngredients").value.trim(),
-        method: document.getElementById("newMethod").value.trim()
+        method: document.getElementById("newMethod").value.trim(),
+        createdAt: Date.now()
       };
 
-      recipes.unshift(newRecipe);
-      saveRecipes(recipes);
-      renderRecipes();
+      const saved = await saveRecipeToCloud(newRecipe);
+      if (!saved) return;
 
       addRecipeForm.reset();
       selectedFormCategories.clear();
@@ -879,7 +1009,7 @@
       if (e.key === "Escape") closeModal();
     });
 
-    // Initial setup (no filters preselected)
+    // Initial setup
     buildChips(filterCategoryChips, selectedFilterCategories, renderRecipes);
     buildChips(formCategoryChips, selectedFormCategories, () => {});
     renderRecipes();
