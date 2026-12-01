@@ -7,13 +7,11 @@
   <title>My Digital Recipe Repository</title>
   <style>
     :root {
-      --crimson: #353535;
-      --gold: #d9d9d9;
-      --saddle: #324a5f;
-      --beige: #FFFFFF;
-      --dark-red: #284b63;
-      --ink: #1b2a41;
-      --white: #FFFDF7;
+      --charcoal: #353535;
+      --teal: #3C6E71;
+      --white: #fff;
+      --light-gray: #D9D9D9;
+      --navy: #284B63;
     }
 
     * {
@@ -24,30 +22,30 @@
 
     body {
       font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      background-color: var(--beige);
-      color: var(--ink);
+      background-color: var(--light-gray);
+      color: var(--charcoal);
       line-height: 1.5;
       padding-bottom: 4rem;
     }
 
     header {
-      background: linear-gradient(135deg, var(--dark-red), var(--crimson));
-      color: var(--beige);
+      background: linear-gradient(135deg, var(--navy), var(--teal));
+      color: var(--white);
       padding: 1.5rem 1.25rem;
-      border-bottom: 4px solid var(--gold);
+      border-bottom: 4px solid var(--charcoal);
       text-align: center;
     }
 
     header h1 {
       font-size: 1.8rem;
-      color: var(--gold);
+      color: var(--white);
       letter-spacing: 0.5px;
     }
 
     header p {
       font-size: 0.95rem;
       margin-top: 0.3rem;
-      opacity: 0.95;
+      color: var(--light-gray);
     }
 
     .container {
@@ -59,10 +57,10 @@
     /* Cascading Filter Section */
     .filter-panel {
       background-color: var(--white);
-      border: 2px solid var(--saddle);
+      border: 2px solid var(--light-gray);
       border-radius: 10px;
       padding: 1.25rem;
-      box-shadow: 0 4px 10px rgba(139, 0, 0, 0.08);
+      box-shadow: 0 4px 10px rgba(53, 53, 53, 0.08);
     }
 
     .filter-header {
@@ -72,19 +70,19 @@
       align-items: center;
       gap: 0.75rem;
       margin-bottom: 1rem;
-      border-bottom: 1px solid rgba(139, 69, 19, 0.25);
+      border-bottom: 1px solid var(--light-gray);
       padding-bottom: 0.65rem;
     }
 
     .filter-header h2 {
       font-size: 1.2rem;
-      color: var(--dark-red);
+      color: var(--navy);
     }
 
     .btn-clear {
-      background-color: var(--beige);
-      color: var(--dark-red);
-      border: 1.5px solid var(--crimson);
+      background-color: var(--light-gray);
+      color: var(--charcoal);
+      border: 1.5px solid var(--navy);
       padding: 0.4rem 0.85rem;
       border-radius: 6px;
       font-weight: 600;
@@ -93,8 +91,8 @@
     }
 
     .btn-clear:hover {
-      background-color: var(--crimson);
-      color: var(--gold);
+      background-color: var(--navy);
+      color: var(--white);
     }
 
     .dropdown-grid {
@@ -108,30 +106,30 @@
       display: block;
       font-weight: 700;
       font-size: 0.9rem;
-      color: var(--saddle);
+      color: var(--charcoal);
       margin-bottom: 0.35rem;
     }
 
     select {
       width: 100%;
       padding: 0.55rem 0.65rem;
-      border: 1.5px solid var(--saddle);
+      border: 1.5px solid var(--teal);
       border-radius: 6px;
-      background-color: var(--beige);
-      color: var(--ink);
+      background-color: var(--white);
+      color: var(--charcoal);
       font-size: 0.95rem;
     }
 
     select:focus {
-      outline: 2px solid var(--gold);
-      border-color: var(--crimson);
+      outline: 2px solid var(--navy);
+      border-color: var(--navy);
     }
 
     .category-section label {
       display: block;
       font-weight: 700;
       font-size: 0.9rem;
-      color: var(--saddle);
+      color: var(--charcoal);
       margin-bottom: 0.45rem;
     }
 
@@ -142,9 +140,9 @@
     }
 
     .chip {
-      background-color: var(--beige);
-      color: var(--ink);
-      border: 1.5px solid var(--saddle);
+      background-color: var(--light-gray);
+      color: var(--charcoal);
+      border: 1.5px solid transparent;
       border-radius: 999px;
       padding: 0.3rem 0.75rem;
       font-size: 0.84rem;
@@ -155,13 +153,14 @@
     }
 
     .chip:hover {
-      border-color: var(--crimson);
+      border-color: var(--teal);
+      background-color: var(--white);
     }
 
     .chip.active {
-      background-color: var(--crimson);
-      color: var(--gold);
-      border-color: var(--dark-red);
+      background-color: var(--navy);
+      color: var(--white);
+      border-color: var(--navy);
     }
 
     .results-bar {
@@ -170,7 +169,7 @@
       justify-content: space-between;
       align-items: center;
       font-weight: 600;
-      color: var(--dark-red);
+      color: var(--charcoal);
     }
 
     /* Recipe Cards Grid */
@@ -182,27 +181,27 @@
 
     .recipe-card {
       background-color: var(--white);
-      border: 2px solid var(--saddle);
+      border: 2px solid var(--light-gray);
       border-radius: 10px;
       overflow: hidden;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
     .recipe-card:hover {
       transform: translateY(-4px);
-      box-shadow: 0 8px 16px rgba(139, 0, 0, 0.16);
-      border-color: var(--crimson);
+      box-shadow: 0 8px 16px rgba(53, 53, 53, 0.16);
+      border-color: var(--teal);
     }
 
     .recipe-card img {
       width: 100%;
       height: 175px;
       object-fit: cover;
-      background-color: var(--beige);
-      border-bottom: 2px solid var(--gold);
+      background-color: var(--light-gray);
+      border-bottom: 2px solid var(--teal);
     }
 
     .recipe-card-body {
@@ -216,7 +215,7 @@
     .recipe-title {
       font-size: 1.08rem;
       font-weight: 700;
-      color: var(--dark-red);
+      color: var(--navy);
     }
 
     .active-tags {
@@ -231,15 +230,15 @@
       font-weight: 700;
       padding: 0.18rem 0.5rem;
       border-radius: 5px;
-      background-color: var(--beige);
-      color: var(--saddle);
-      border: 1px solid var(--saddle);
+      background-color: var(--light-gray);
+      color: var(--charcoal);
+      border: 1px solid var(--light-gray);
     }
 
     .tag-pill.matched {
-      background-color: var(--gold);
-      color: var(--dark-red);
-      border-color: var(--dark-red);
+      background-color: var(--teal);
+      color: var(--white);
+      border-color: var(--teal);
     }
 
     .empty-state {
@@ -247,9 +246,9 @@
       text-align: center;
       padding: 2rem;
       background-color: var(--white);
-      border: 2px dashed var(--saddle);
+      border: 2px dashed var(--teal);
       border-radius: 10px;
-      color: var(--saddle);
+      color: var(--charcoal);
       font-weight: 600;
     }
 
@@ -260,9 +259,9 @@
 
     .add-recipe-trigger {
       width: 100%;
-      background-color: var(--crimson);
-      color: var(--gold);
-      border: 2px solid var(--dark-red);
+      background-color: var(--navy);
+      color: var(--white);
+      border: 2px solid var(--navy);
       border-radius: 10px;
       padding: 1rem 1.25rem;
       font-size: 1.1rem;
@@ -272,18 +271,19 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      transition: background-color 0.2s ease;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
 
     .add-recipe-trigger:hover {
-      background-color: var(--dark-red);
+      background-color: var(--teal);
+      border-color: var(--teal);
     }
 
     .add-form-box {
       display: none;
       margin-top: 0.85rem;
       background-color: var(--white);
-      border: 2px solid var(--saddle);
+      border: 2px solid var(--light-gray);
       border-radius: 10px;
       padding: 1.25rem;
     }
@@ -307,7 +307,7 @@
       display: block;
       font-weight: 700;
       font-size: 0.9rem;
-      color: var(--saddle);
+      color: var(--charcoal);
       margin-bottom: 0.35rem;
     }
 
@@ -316,12 +316,19 @@
     textarea {
       width: 100%;
       padding: 0.6rem 0.7rem;
-      border: 1.5px solid var(--saddle);
+      border: 1.5px solid var(--teal);
       border-radius: 6px;
-      background-color: var(--beige);
-      color: var(--ink);
+      background-color: var(--white);
+      color: var(--charcoal);
       font-family: inherit;
       font-size: 0.95rem;
+    }
+
+    input[type="text"]:focus,
+    input[type="url"]:focus,
+    textarea:focus {
+      outline: 2px solid var(--navy);
+      border-color: var(--navy);
     }
 
     textarea {
@@ -330,25 +337,27 @@
     }
 
     .btn-submit {
-      background-color: var(--dark-red);
-      color: var(--gold);
-      border: 2px solid var(--saddle);
+      background-color: var(--navy);
+      color: var(--white);
+      border: 2px solid var(--navy);
       padding: 0.65rem 1.3rem;
       border-radius: 7px;
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
 
     .btn-submit:hover {
-      background-color: var(--crimson);
+      background-color: var(--teal);
+      border-color: var(--teal);
     }
 
     /* Recipe Detail Modal Pop-up */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background-color: rgba(43, 22, 12, 0.72);
+      background-color: rgba(53, 53, 53, 0.72);
       display: none;
       justify-content: center;
       align-items: center;
@@ -362,7 +371,7 @@
 
     .modal-card {
       background-color: var(--white);
-      border: 3px solid var(--gold);
+      border: 3px solid var(--teal);
       border-radius: 12px;
       max-width: 650px;
       width: 100%;
@@ -370,15 +379,15 @@
       overflow-y: auto;
       padding: 1.4rem;
       position: relative;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 12px 30px rgba(53, 53, 53, 0.35);
     }
 
     .modal-close {
       position: sticky;
       top: 0;
       float: right;
-      background-color: var(--dark-red);
-      color: var(--gold);
+      background-color: var(--navy);
+      color: var(--white);
       border: none;
       border-radius: 6px;
       width: 34px;
@@ -388,9 +397,13 @@
       cursor: pointer;
     }
 
+    .modal-close:hover {
+      background-color: var(--teal);
+    }
+
     .modal-card h3 {
       font-size: 1.45rem;
-      color: var(--dark-red);
+      color: var(--navy);
       margin-bottom: 0.75rem;
       padding-right: 2.5rem;
     }
@@ -400,7 +413,7 @@
       max-height: 280px;
       object-fit: cover;
       border-radius: 8px;
-      border: 2px solid var(--saddle);
+      border: 2px solid var(--light-gray);
       margin-bottom: 1rem;
     }
 
@@ -409,9 +422,9 @@
     }
 
     .modal-section h4 {
-      color: var(--saddle);
+      color: var(--teal);
       font-size: 1.05rem;
-      border-bottom: 1.5px solid var(--gold);
+      border-bottom: 1.5px solid var(--light-gray);
       padding-bottom: 0.25rem;
       margin-bottom: 0.5rem;
     }
@@ -421,7 +434,7 @@
       white-space: pre-wrap;
       font-family: inherit;
       font-size: 0.96rem;
-      color: var(--ink);
+      color: var(--charcoal);
     }
   </style>
 </head>
@@ -611,15 +624,7 @@
     ];
 
     const FALLBACK_IMAGE =
-      "https://media.istockphoto.com/id/160812861/photo/plate-fork-and-table-knife.jpg" +
-      encodeURIComponent(
-        `<svg xmlns="https://media.istockphoto.com/id/160812861/photo/plate-fork-and-table-knife.jpg" width="400" height="240" viewBox="0 0 400 240">
-          <rect width="400" height="240" fill="#F5F5DC"/>
-          <rect x="12" y="12" width="376" height="216" rx="10" fill="none" stroke="#1b2a41" stroke-width="3"/>
-          <text x="200" y="115" text-anchor="middle" fill="#8B0000" font-family="sans-serif" font-size="20" font-weight="bold">Home Recipe Photo</text>
-          <text x="200" y="142" text-anchor="middle" fill="#8B4513" font-family="sans-serif" font-size="14">Digital Recipe Repository</text>
-        </svg>`
-      );
+      "https://media.istockphoto.com/id/160812861/photo/plate-fork-and-table-knife.jpg";
 
     const DEFAULT_RECIPES = [
       {
@@ -751,6 +756,16 @@
       return true;
     }
 
+    function applyImageWithFallback(imgEl, rawUrl, altText) {
+      const cleanUrl = rawUrl && rawUrl.trim() ? rawUrl.trim() : FALLBACK_IMAGE;
+      imgEl.alt = altText;
+      imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.src = FALLBACK_IMAGE;
+      };
+      imgEl.src = cleanUrl;
+    }
+
     function renderRecipes() {
       const filtered = recipes.filter(matchesFilters);
       const activeFilters = getActiveFilterSet();
@@ -776,11 +791,7 @@
         card.setAttribute("aria-label", `View recipe for ${recipe.name}`);
 
         const img = document.createElement("img");
-        img.src = recipe.image && recipe.image.trim() ? recipe.image.trim() : FALLBACK_IMAGE;
-        img.alt = recipe.name;
-        img.onerror = () => {
-          img.src = FALLBACK_IMAGE;
-        };
+        applyImageWithFallback(img, recipe.image, recipe.name);
 
         const body = document.createElement("div");
         body.className = "recipe-card-body";
@@ -826,11 +837,7 @@
 
     function openModal(recipe) {
       modalTitle.textContent = recipe.name;
-      modalImage.src = recipe.image && recipe.image.trim() ? recipe.image.trim() : FALLBACK_IMAGE;
-      modalImage.alt = recipe.name;
-      modalImage.onerror = () => {
-        modalImage.src = FALLBACK_IMAGE;
-      };
+      applyImageWithFallback(modalImage, recipe.image, recipe.name);
 
       modalTags.innerHTML = "";
       [recipe.cuisine, recipe.difficulty, recipe.mealType, ...recipe.categories]
