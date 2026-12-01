@@ -287,7 +287,7 @@
       font-weight: 600;
     }
 
-    /* Add Recipe Box Below Filters */
+    /* Add / Edit Recipe Box Below Filters */
     .add-recipe-section {
       margin-top: 2.25rem;
     }
@@ -325,6 +325,38 @@
 
     .add-form-box.open {
       display: block;
+    }
+
+    .form-mode-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--light-gray);
+    }
+
+    .form-mode-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .btn-cancel-edit {
+      background-color: var(--light-gray);
+      color: var(--charcoal);
+      border: 1.5px solid var(--charcoal);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-cancel-edit:hover {
+      background-color: var(--charcoal);
+      color: var(--white);
     }
 
     .form-row {
@@ -388,7 +420,8 @@
       border-color: var(--teal);
     }
 
-    .btn-submit:disabled {
+    .btn-submit:disabled,
+    .btn-action:disabled {
       opacity: 0.65;
       cursor: not-allowed;
     }
@@ -455,6 +488,44 @@
       border-radius: 8px;
       border: 2px solid var(--light-gray);
       margin-bottom: 1rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 0.85rem;
+    }
+
+    .btn-action {
+      padding: 0.45rem 0.95rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-edit {
+      background-color: var(--teal);
+      color: var(--white);
+      border: 1.5px solid var(--teal);
+    }
+
+    .btn-edit:hover {
+      background-color: var(--navy);
+      border-color: var(--navy);
+    }
+
+    .btn-delete {
+      background-color: var(--white);
+      color: var(--charcoal);
+      border: 1.5px solid var(--charcoal);
+    }
+
+    .btn-delete:hover {
+      background-color: var(--charcoal);
+      color: var(--white);
     }
 
     .modal-section {
@@ -550,14 +621,19 @@
     <!-- Filtered Recipes Display -->
     <section class="recipe-grid" id="recipeGrid" aria-live="polite"></section>
 
-    <!-- Add Recipe Box Below Cascading Filters -->
-    <section class="add-recipe-section">
+    <!-- Add / Edit Recipe Box Below Cascading Filters -->
+    <section class="add-recipe-section" id="recipeFormSection">
       <button type="button" class="add-recipe-trigger" id="toggleAddFormBtn" aria-expanded="false">
-        <span>+ Add a New Recipe</span>
+        <span id="formTriggerLabel">+ Add a New Recipe</span>
         <span id="toggleIcon">▼</span>
       </button>
 
       <form class="add-form-box" id="addRecipeForm">
+        <div class="form-mode-banner">
+          <span class="form-mode-title" id="formModeTitle">New Recipe Details</span>
+          <button type="button" class="btn-cancel-edit" id="cancelEditBtn" style="display: none;">Cancel Edit</button>
+        </div>
+
         <div class="form-row">
           <div class="form-group">
             <label for="newName">Recipe Name *</label>
@@ -637,6 +713,10 @@
       <h3 id="modalTitle"></h3>
       <img id="modalImage" src="" alt="" />
       <div class="active-tags" id="modalTags"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-action btn-edit" id="editRecipeBtn">Edit Recipe</button>
+        <button type="button" class="btn-action btn-delete" id="deleteRecipeBtn">Delete Recipe</button>
+      </div>
 
       <div class="modal-section">
         <h4>Ingredients</h4>
@@ -652,8 +732,8 @@
 
   <script>
     // Replace with your JSONBin.io Bin ID and Master/Access Key
-    const JSONBIN_BIN_ID = "6b0edc2175de94618d3ad6bc";
-    const JSONBIN_API_KEY = "$2a$10$fVSYcHawoncLiNGWh0J1e.k2s7edK.XvJHkfuCgCYF0E9OyHrGPu6";
+    const JSONBIN_BIN_ID = "YOUR_BIN_ID_HERE";
+    const JSONBIN_API_KEY = "YOUR_API_KEY_HERE";
     const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`;
 
     const CATEGORY_TAGS = [
@@ -680,6 +760,8 @@
     let recipes = [...DEFAULT_RECIPES];
     let selectedFilterCategories = new Set();
     let selectedFormCategories = new Set();
+    let activeModalRecipeId = null;
+    let editingRecipeId = null;
 
     // DOM elements
     const syncStatus = document.getElementById("syncStatus");
@@ -694,7 +776,11 @@
     const recipeGrid = document.getElementById("recipeGrid");
     const resultsCount = document.getElementById("resultsCount");
 
+    const recipeFormSection = document.getElementById("recipeFormSection");
     const toggleAddFormBtn = document.getElementById("toggleAddFormBtn");
+    const formTriggerLabel = document.getElementById("formTriggerLabel");
+    const formModeTitle = document.getElementById("formModeTitle");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
     const toggleIcon = document.getElementById("toggleIcon");
     const addRecipeForm = document.getElementById("addRecipeForm");
     const submitRecipeBtn = document.getElementById("submitRecipeBtn");
@@ -704,6 +790,8 @@
     const modalTitle = document.getElementById("modalTitle");
     const modalImage = document.getElementById("modalImage");
     const modalTags = document.getElementById("modalTags");
+    const editRecipeBtn = document.getElementById("editRecipeBtn");
+    const deleteRecipeBtn = document.getElementById("deleteRecipeBtn");
     const modalIngredients = document.getElementById("modalIngredients");
     const modalMethod = document.getElementById("modalMethod");
 
@@ -788,6 +876,74 @@
         });
         container.appendChild(btn);
       });
+    }
+
+    function setFormOpen(open) {
+      addRecipeForm.classList.toggle("open", open);
+      toggleAddFormBtn.setAttribute("aria-expanded", String(open));
+      toggleIcon.textContent = open ? "▲" : "▼";
+    }
+
+    function resetFormState(collapse = true) {
+      editingRecipeId = null;
+      addRecipeForm.reset();
+      selectedFormCategories.clear();
+      buildChips(formCategoryChips, selectedFormCategories, () => {});
+      formTriggerLabel.textContent = "+ Add a New Recipe";
+      formModeTitle.textContent = "New Recipe Details";
+      submitRecipeBtn.textContent = "Save Recipe to Repository";
+      cancelEditBtn.style.display = "none";
+      if (collapse) {
+        setFormOpen(false);
+      }
+    }
+
+    function startEditingRecipe(recipe) {
+      editingRecipeId = recipe.id;
+      document.getElementById("newName").value = recipe.name || "";
+      document.getElementById("newImage").value = recipe.image || "";
+      document.getElementById("newCuisine").value = recipe.cuisine || "";
+      document.getElementById("newDifficulty").value = recipe.difficulty || "";
+      document.getElementById("newMealType").value = recipe.mealType || "";
+      document.getElementById("newIngredients").value = recipe.ingredients || "";
+      document.getElementById("newMethod").value = recipe.method || "";
+
+      selectedFormCategories = new Set(Array.isArray(recipe.categories) ? recipe.categories : []);
+      buildChips(formCategoryChips, selectedFormCategories, () => {});
+
+      formTriggerLabel.textContent = `Editing: ${recipe.name}`;
+      formModeTitle.textContent = `Editing "${recipe.name}"`;
+      submitRecipeBtn.textContent = "Update Recipe";
+      cancelEditBtn.style.display = "inline-block";
+      setFormOpen(true);
+      closeModal();
+      recipeFormSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function deleteRecipeById(recipeId) {
+      const target = recipes.find((r) => r.id === recipeId);
+      if (!target) return;
+
+      const confirmed = window.confirm(`Delete "${target.name}"? This will remove it across synced devices.`);
+      if (!confirmed) return;
+
+      editRecipeBtn.disabled = true;
+      deleteRecipeBtn.disabled = true;
+
+      const nextRecipes = recipes.filter((r) => r.id !== recipeId);
+      const saved = await saveRecipesToCloud(nextRecipes);
+
+      editRecipeBtn.disabled = false;
+      deleteRecipeBtn.disabled = false;
+
+      if (!saved) return;
+
+      recipes = nextRecipes;
+      if (editingRecipeId === recipeId) {
+        resetFormState(true);
+      }
+      closeModal();
+      renderRecipes();
     }
 
     function getActiveFilterSet() {
@@ -896,6 +1052,7 @@
     }
 
     function openModal(recipe) {
+      activeModalRecipeId = recipe.id;
       modalTitle.textContent = recipe.name;
       applyImageWithFallback(modalImage, recipe.image, recipe.name);
 
@@ -916,6 +1073,7 @@
     }
 
     function closeModal() {
+      activeModalRecipeId = null;
       recipeModal.classList.remove("open");
     }
 
@@ -935,17 +1093,30 @@
     });
 
     toggleAddFormBtn.addEventListener("click", () => {
-      const isOpen = addRecipeForm.classList.toggle("open");
-      toggleAddFormBtn.setAttribute("aria-expanded", String(isOpen));
-      toggleIcon.textContent = isOpen ? "▲" : "▼";
+      const nextOpen = !addRecipeForm.classList.contains("open");
+      setFormOpen(nextOpen);
+    });
+
+    cancelEditBtn.addEventListener("click", () => {
+      resetFormState(true);
+    });
+
+    editRecipeBtn.addEventListener("click", () => {
+      const target = recipes.find((r) => r.id === activeModalRecipeId);
+      if (target) startEditingRecipe(target);
+    });
+
+    deleteRecipeBtn.addEventListener("click", async () => {
+      if (activeModalRecipeId) {
+        await deleteRecipeById(activeModalRecipeId);
+      }
     });
 
     addRecipeForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       submitRecipeBtn.disabled = true;
 
-      const newRecipe = {
-        id: "r_" + Date.now(),
+      const formPayload = {
         name: document.getElementById("newName").value.trim(),
         image: document.getElementById("newImage").value.trim(),
         cuisine: document.getElementById("newCuisine").value,
@@ -956,7 +1127,10 @@
         method: document.getElementById("newMethod").value.trim()
       };
 
-      const nextRecipes = [newRecipe, ...recipes];
+      const nextRecipes = editingRecipeId
+        ? recipes.map((r) => (r.id === editingRecipeId ? { ...r, ...formPayload } : r))
+        : [{ id: "r_" + Date.now(), ...formPayload }, ...recipes];
+
       const saved = await saveRecipesToCloud(nextRecipes);
       submitRecipeBtn.disabled = false;
 
@@ -964,13 +1138,7 @@
 
       recipes = nextRecipes;
       renderRecipes();
-
-      addRecipeForm.reset();
-      selectedFormCategories.clear();
-      buildChips(formCategoryChips, selectedFormCategories, () => {});
-      addRecipeForm.classList.remove("open");
-      toggleAddFormBtn.setAttribute("aria-expanded", "false");
-      toggleIcon.textContent = "▼";
+      resetFormState(true);
     });
 
     closeModalBtn.addEventListener("click", closeModal);
