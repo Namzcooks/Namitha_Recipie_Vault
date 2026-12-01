@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>My Digital Recipe Repository</title>
+  <style>
+    :root {
+      --crimson: #B22222;
+      --gold: #FFD700;
+      --saddle: #8B4513;
+      --beige: #F5F5DC;
+      --dark-red: #8B0000;
+      --ink: #2B160C;
+      --white: #FFFDF7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--beige);
+      color: var(--ink);
+      line-height: 1.5;
+      padding-bottom: 4rem;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--dark-red), var(--crimson));
+      color: var(--beige);
+      padding: 1.5rem 1.25rem;
+      border-bottom: 4px solid var(--gold);
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      margin-top: 0.3rem;
+      opacity: 0.95;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+    }
+
+    /* Cascading Filter Section */
+    .filter-panel {
+      background-color: var(--white);
+      border: 2px solid var(--saddle);
+      border-radius: 10px;
+      padding: 1.25rem;
+      box-shadow: 0 4px 10px rgba(139, 0, 0, 0.08);
+    }
+
+    .filter-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid rgba(139, 69, 19, 0.25);
+      padding-bottom: 0.65rem;
+    }
+
+    .filter-header h2 {
+      font-size: 1.2rem;
+      color: var(--dark-red);
+    }
+
+    .btn-clear {
+      background-color: var(--beige);
+      color: var(--dark-red);
+      border: 1.5px solid var(--crimson);
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-clear:hover {
+      background-color: var(--crimson);
+      color: var(--gold);
+    }
+
+    .dropdown-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .filter-group label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--saddle);
+      margin-bottom: 0.35rem;
+    }
+
+    select {
+      width: 100%;
+      padding: 0.55rem 0.65rem;
+      border: 1.5px solid var(--saddle);
+      border-radius: 6px;
+      background-color: var(--beige);
+      color: var(--ink);
+      font-size: 0.95rem;
+    }
+
+    select:focus {
+      outline: 2px solid var(--gold);
+      border-color: var(--crimson);
+    }
+
+    .category-section label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--saddle);
+      margin-bottom: 0.45rem;
+    }
+
+    .chips-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .chip {
+      background-color: var(--beige);
+      color: var(--ink);
+      border: 1.5px solid var(--saddle);
+      border-radius: 999px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--crimson);
+    }
+
+    .chip.active {
+      background-color: var(--crimson);
+      color: var(--gold);
+      border-color: var(--dark-red);
+    }
+
+    .results-bar {
+      margin: 1.25rem 0 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      color: var(--dark-red);
+    }
+
+    /* Recipe Cards Grid */
+    .recipe-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .recipe-card {
+      background-color: var(--white);
+      border: 2px solid var(--saddle);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .recipe-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 16px rgba(139, 0, 0, 0.16);
+      border-color: var(--crimson);
+    }
+
+    .recipe-card img {
+      width: 100%;
+      height: 175px;
+      object-fit: cover;
+      background-color: var(--beige);
+      border-bottom: 2px solid var(--gold);
+    }
+
+    .recipe-card-body {
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      flex: 1;
+    }
+
+    .recipe-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--dark-red);
+    }
+
+    .active-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: auto;
+    }
+
+    .tag-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.18rem 0.5rem;
+      border-radius: 5px;
+      background-color: var(--beige);
+      color: var(--saddle);
+      border: 1px solid var(--saddle);
+    }
+
+    .tag-pill.matched {
+      background-color: var(--gold);
+      color: var(--dark-red);
+      border-color: var(--dark-red);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 2rem;
+      background-color: var(--white);
+      border: 2px dashed var(--saddle);
+      border-radius: 10px;
+      color: var(--saddle);
+      font-weight: 600;
+    }
+
+    /* Add Recipe Box Below Filters */
+    .add-recipe-section {
+      margin-top: 2.25rem;
+    }
+
+    .add-recipe-trigger {
+      width: 100%;
+      background-color: var(--crimson);
+      color: var(--gold);
+      border: 2px solid var(--dark-red);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background-color 0.2s ease;
+    }
+
+    .add-recipe-trigger:hover {
+      background-color: var(--dark-red);
+    }
+
+    .add-form-box {
+      display: none;
+      margin-top: 0.85rem;
+      background-color: var(--white);
+      border: 2px solid var(--saddle);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .add-form-box.open {
+      display: block;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--saddle);
+      margin-bottom: 0.35rem;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    textarea {
+      width: 100%;
+      padding: 0.6rem 0.7rem;
+      border: 1.5px solid var(--saddle);
+      border-radius: 6px;
+      background-color: var(--beige);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      min-height: 95px;
+      resize: vertical;
+    }
+
+    .btn-submit {
+      background-color: var(--dark-red);
+      color: var(--gold);
+      border: 2px solid var(--saddle);
+      padding: 0.65rem 1.3rem;
+      border-radius: 7px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-submit:hover {
+      background-color: var(--crimson);
+    }
+
+    /* Recipe Detail Modal Pop-up */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(43, 22, 12, 0.72);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background-color: var(--white);
+      border: 3px solid var(--gold);
+      border-radius: 12px;
+      max-width: 650px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 1.4rem;
+      position: relative;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-close {
+      position: sticky;
+      top: 0;
+      float: right;
+      background-color: var(--dark-red);
+      color: var(--gold);
+      border: none;
+      border-radius: 6px;
+      width: 34px;
+      height: 34px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-card h3 {
+      font-size: 1.45rem;
+      color: var(--dark-red);
+      margin-bottom: 0.75rem;
+      padding-right: 2.5rem;
+    }
+
+    .modal-card img {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 2px solid var(--saddle);
+      margin-bottom: 1rem;
+    }
+
+    .modal-section {
+      margin-top: 1rem;
+    }
+
+    .modal-section h4 {
+      color: var(--saddle);
+      font-size: 1.05rem;
+      border-bottom: 1.5px solid var(--gold);
+      padding-bottom: 0.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-section pre,
+    .modal-section p {
+      white-space: pre-wrap;
+      font-family: inherit;
+      font-size: 0.96rem;
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>My Digital Recipe Repository</h1>
+    <p>Filter by craving, tap any recipe for details, or add your own dishes below.</p>
+  </header>
+
+  <main class="container">
+    <!-- Cascading Filters -->
+    <section class="filter-panel" aria-label="Cascading Recipe Filters">
+      <div class="filter-header">
+        <h2>Cascading Craving Filters</h2>
+        <button type="button" class="btn-clear" id="clearFiltersBtn">Reset All Filters</button>
+      </div>
+
+      <div class="dropdown-grid">
+        <div class="filter-group">
+          <label for="cuisineFilter">Cuisine (Single Select)</label>
+          <select id="cuisineFilter">
+            <option value="">-- Any Cuisine --</option>
+            <option value="Indian">Indian</option>
+            <option value="Italian">Italian</option>
+            <option value="Asian">Asian</option>
+            <option value="Continental">Continental</option>
+            <option value="Mexican">Mexican</option>
+            <option value="Others">Others</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="difficultyFilter">Difficulty (Single Select)</label>
+          <select id="difficultyFilter">
+            <option value="">-- Any Difficulty --</option>
+            <option value="Very easy">Very easy</option>
+            <option value="Easy">Easy</option>
+            <option value="Medium">Medium</option>
+            <option value="Hard">Hard</option>
+            <option value="Project">Project</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="mealTypeFilter">Meal Type (Single Select)</label>
+          <select id="mealTypeFilter">
+            <option value="">-- Any Meal Type --</option>
+            <option value="Breakfast">Breakfast</option>
+            <option value="Lunch">Lunch</option>
+            <option value="Dinner">Dinner</option>
+            <option value="Snack">Snack</option>
+            <option value="Drink">Drink</option>
+            <option value="Dessert">Dessert</option>
+            <option value="Side">Side</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="category-section">
+        <label>Category Tags (Select Multiple — recipe must match all selected tags)</label>
+        <div class="chips-container" id="filterCategoryChips"></div>
+      </div>
+    </section>
+
+    <div class="results-bar">
+      <span id="resultsCount">Showing recipes</span>
+    </div>
+
+    <!-- Filtered Recipes Display -->
+    <section class="recipe-grid" id="recipeGrid" aria-live="polite"></section>
+
+    <!-- Add Recipe Box Below Cascading Filters -->
+    <section class="add-recipe-section">
+      <button type="button" class="add-recipe-trigger" id="toggleAddFormBtn" aria-expanded="false">
+        <span>+ Add a New Recipe</span>
+        <span id="toggleIcon">▼</span>
+      </button>
+
+      <form class="add-form-box" id="addRecipeForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="newName">Recipe Name *</label>
+            <input type="text" id="newName" required placeholder="e.g., Lemon Rasam" />
+          </div>
+          <div class="form-group">
+            <label for="newImage">Photo URL (optional)</label>
+            <input type="url" id="newImage" placeholder="https://example.com/dish.jpg" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="newCuisine">Cuisine *</label>
+            <select id="newCuisine" required>
+              <option value="">-- Select Cuisine --</option>
+              <option value="Indian">Indian</option>
+              <option value="Italian">Italian</option>
+              <option value="Asian">Asian</option>
+              <option value="Continental">Continental</option>
+              <option value="Mexican">Mexican</option>
+              <option value="Others">Others</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="newDifficulty">Difficulty *</label>
+            <select id="newDifficulty" required>
+              <option value="">-- Select Difficulty --</option>
+              <option value="Very easy">Very easy</option>
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+              <option value="Project">Project</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="newMealType">Meal Type *</label>
+            <select id="newMealType" required>
+              <option value="">-- Select Meal Type --</option>
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch">Lunch</option>
+              <option value="Dinner">Dinner</option>
+              <option value="Snack">Snack</option>
+              <option value="Drink">Drink</option>
+              <option value="Dessert">Dessert</option>
+              <option value="Side">Side</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Category Tags (Select all that apply)</label>
+          <div class="chips-container" id="formCategoryChips"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="newIngredients">Ingredients *</label>
+          <textarea id="newIngredients" required placeholder="List ingredients, one per line..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="newMethod">Method of Preparation *</label>
+          <textarea id="newMethod" required placeholder="Write step-by-step preparation instructions..."></textarea>
+        </div>
+
+        <button type="submit" class="btn-submit">Save Recipe to Repository</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Pop-up Modal for Recipe Details -->
+  <div class="modal-backdrop" id="recipeModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="closeModalBtn" aria-label="Close modal">&times;</button>
+      <h3 id="modalTitle"></h3>
+      <img id="modalImage" src="" alt="" />
+      <div class="active-tags" id="modalTags"></div>
+
+      <div class="modal-section">
+        <h4>Ingredients</h4>
+        <p id="modalIngredients"></p>
+      </div>
+
+      <div class="modal-section">
+        <h4>Method of Preparation</h4>
+        <p id="modalMethod"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORY_TAGS = [
+      "High protein",
+      "No onion",
+      "no garlic",
+      "No onion and garlic",
+      "no tomato",
+      "low prep",
+      "one pot",
+      "comfort food",
+      "Healthy",
+      "South Indian",
+      "North Indian",
+      "Street food",
+      "Traditional food"
+    ];
+
+    const FALLBACK_IMAGE =
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">
+          <rect width="400" height="240" fill="#F5F5DC"/>
+          <rect x="12" y="12" width="376" height="216" rx="10" fill="none" stroke="#8B4513" stroke-width="3"/>
+          <text x="200" y="115" text-anchor="middle" fill="#8B0000" font-family="sans-serif" font-size="20" font-weight="bold">Home Recipe Photo</text>
+          <text x="200" y="142" text-anchor="middle" fill="#8B4513" font-family="sans-serif" font-size="14">Digital Recipe Repository</text>
+        </svg>`
+      );
+
+    const DEFAULT_RECIPES = [
+      {
+        id: "r1",
+        name: "Curd Rice (Thayir Sadam)",
+        image: "",
+        cuisine: "Indian",
+        difficulty: "Easy",
+        mealType: "Lunch",
+        categories: ["No onion and garlic", "no tomato", "comfort food", "South Indian", "Traditional food"],
+        ingredients: "- 1 cup cooked rice (cooled)\n- 1 cup fresh curd (yogurt)\n- 2 tbsp milk\n- Mustard seeds, curry leaves, green chili, ginger\n- Salt to taste",
+        method: "1. Mash warm or cooled rice gently and mix with curd, milk, and salt.\n2. Temper mustard seeds, curry leaves, chopped green chili, and ginger in a little oil.\n3. Pour tempering over the curd rice and stir well."
+      },
+      {
+        id: "r2",
+        name: "Garlic Butter Pasta",
+        image: "",
+        cuisine: "Italian",
+        difficulty: "Very easy",
+        mealType: "Dinner",
+        categories: ["No onion", "no tomato", "low prep", "one pot", "comfort food"],
+        ingredients: "- 200g spaghetti or penne\n- 2 tbsp butter + 1 tbsp olive oil\n- 4 cloves garlic, minced\n- Chili flakes, black pepper, parsley, grated cheese",
+        method: "1. Boil pasta in salted water until al dente; reserve a splash of pasta water.\n2. Sauté minced garlic in butter and olive oil until fragrant.\n3. Toss pasta with garlic butter, seasoning, and a splash of pasta water."
+      },
+      {
+        id: "r3",
+        name: "Paneer Bhurji",
+        image: "",
+        cuisine: "Indian",
+        difficulty: "Easy",
+        mealType: "Breakfast",
+        categories: ["High protein", "low prep", "North Indian"],
+        ingredients: "- 200g crumbled paneer\n- 1 onion, finely chopped\n- 1 tomato, finely chopped\n- Ginger-green chili paste, cumin, turmeric, garam masala, coriander",
+        method: "1. Sauté cumin, ginger-chili, and onions until translucent.\n2. Add tomatoes and spices; cook until oil separates.\n3. Fold in crumbled paneer, cook 3-4 minutes, and garnish with coriander."
+      }
+    ];
+
+    const STORAGE_KEY = "digital_recipe_repo_v1";
+
+    function loadRecipes() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {
+        console.warn("Could not read saved recipes:", e);
+      }
+      return [...DEFAULT_RECIPES];
+    }
+
+    function saveRecipes(recipes) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+      } catch (e) {
+        console.warn("Could not save recipes:", e);
+      }
+    }
+
+    let recipes = loadRecipes();
+    let selectedFilterCategories = new Set();
+    let selectedFormCategories = new Set();
+
+    // DOM elements
+    const cuisineFilter = document.getElementById("cuisineFilter");
+    const difficultyFilter = document.getElementById("difficultyFilter");
+    const mealTypeFilter = document.getElementById("mealTypeFilter");
+    const filterCategoryChips = document.getElementById("filterCategoryChips");
+    const formCategoryChips = document.getElementById("formCategoryChips");
+    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+    const recipeGrid = document.getElementById("recipeGrid");
+    const resultsCount = document.getElementById("resultsCount");
+
+    const toggleAddFormBtn = document.getElementById("toggleAddFormBtn");
+    const toggleIcon = document.getElementById("toggleIcon");
+    const addRecipeForm = document.getElementById("addRecipeForm");
+
+    const recipeModal = document.getElementById("recipeModal");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalImage = document.getElementById("modalImage");
+    const modalTags = document.getElementById("modalTags");
+    const modalIngredients = document.getElementById("modalIngredients");
+    const modalMethod = document.getElementById("modalMethod");
+
+    function buildChips(container, targetSet, onToggle) {
+      container.innerHTML = "";
+      CATEGORY_TAGS.forEach((tag) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (targetSet.has(tag) ? " active" : "");
+        btn.textContent = tag;
+        btn.addEventListener("click", () => {
+          if (targetSet.has(tag)) {
+            targetSet.delete(tag);
+            btn.classList.remove("active");
+          } else {
+            targetSet.add(tag);
+            btn.classList.add("active");
+          }
+          onToggle();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function getActiveFilterSet() {
+      const active = new Set();
+      if (cuisineFilter.value) active.add(cuisineFilter.value);
+      if (difficultyFilter.value) active.add(difficultyFilter.value);
+      if (mealTypeFilter.value) active.add(mealTypeFilter.value);
+      selectedFilterCategories.forEach((c) => active.add(c));
+      return active;
+    }
+
+    function matchesFilters(recipe) {
+      const cVal = cuisineFilter.value;
+      const dVal = difficultyFilter.value;
+      const mVal = mealTypeFilter.value;
+
+      if (cVal && recipe.cuisine !== cVal) return false;
+      if (dVal && recipe.difficulty !== dVal) return false;
+      if (mVal && recipe.mealType !== mVal) return false;
+
+      for (const cat of selectedFilterCategories) {
+        if (!recipe.categories.includes(cat)) return false;
+      }
+      return true;
+    }
+
+    function renderRecipes() {
+      const filtered = recipes.filter(matchesFilters);
+      const activeFilters = getActiveFilterSet();
+
+      resultsCount.textContent =
+        filtered.length === 1
+          ? "Showing 1 matching recipe"
+          : `Showing ${filtered.length} matching recipes`;
+
+      recipeGrid.innerHTML = "";
+
+      if (filtered.length === 0) {
+        recipeGrid.innerHTML =
+          '<div class="empty-state">No recipes match this exact combination of filters. Try resetting or loosening a filter.</div>';
+        return;
+      }
+
+      filtered.forEach((recipe) => {
+        const card = document.createElement("article");
+        card.className = "recipe-card";
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", `View recipe for ${recipe.name}`);
+
+        const img = document.createElement("img");
+        img.src = recipe.image && recipe.image.trim() ? recipe.image.trim() : FALLBACK_IMAGE;
+        img.alt = recipe.name;
+        img.onerror = () => {
+          img.src = FALLBACK_IMAGE;
+        };
+
+        const body = document.createElement("div");
+        body.className = "recipe-card-body";
+
+        const title = document.createElement("div");
+        title.className = "recipe-title";
+        title.textContent = recipe.name;
+
+        const tagsWrap = document.createElement("div");
+        tagsWrap.className = "active-tags";
+
+        const allRecipeTags = [
+          recipe.cuisine,
+          recipe.difficulty,
+          recipe.mealType,
+          ...recipe.categories
+        ].filter(Boolean);
+
+        allRecipeTags.forEach((tag) => {
+          const pill = document.createElement("span");
+          pill.className = "tag-pill" + (activeFilters.has(tag) ? " matched" : "");
+          pill.textContent = tag;
+          tagsWrap.appendChild(pill);
+        });
+
+        body.appendChild(title);
+        body.appendChild(tagsWrap);
+        card.appendChild(img);
+        card.appendChild(body);
+
+        const openHandler = () => openModal(recipe);
+        card.addEventListener("click", openHandler);
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openHandler();
+          }
+        });
+
+        recipeGrid.appendChild(card);
+      });
+    }
+
+    function openModal(recipe) {
+      modalTitle.textContent = recipe.name;
+      modalImage.src = recipe.image && recipe.image.trim() ? recipe.image.trim() : FALLBACK_IMAGE;
+      modalImage.alt = recipe.name;
+      modalImage.onerror = () => {
+        modalImage.src = FALLBACK_IMAGE;
+      };
+
+      modalTags.innerHTML = "";
+      [recipe.cuisine, recipe.difficulty, recipe.mealType, ...recipe.categories]
+        .filter(Boolean)
+        .forEach((tag) => {
+          const span = document.createElement("span");
+          span.className = "tag-pill";
+          span.textContent = tag;
+          modalTags.appendChild(span);
+        });
+
+      modalIngredients.textContent = recipe.ingredients;
+      modalMethod.textContent = recipe.method;
+      recipeModal.classList.add("open");
+    }
+
+    function closeModal() {
+      recipeModal.classList.remove("open");
+    }
+
+    // Event listeners
+    cuisineFilter.addEventListener("change", renderRecipes);
+    difficultyFilter.addEventListener("change", renderRecipes);
+    mealTypeFilter.addEventListener("change", renderRecipes);
+
+    clearFiltersBtn.addEventListener("click", () => {
+      cuisineFilter.value = "";
+      difficultyFilter.value = "";
+      mealTypeFilter.value = "";
+      selectedFilterCategories.clear();
+      buildChips(filterCategoryChips, selectedFilterCategories, renderRecipes);
+      renderRecipes();
+    });
+
+    toggleAddFormBtn.addEventListener("click", () => {
+      const isOpen = addRecipeForm.classList.toggle("open");
+      toggleAddFormBtn.setAttribute("aria-expanded", String(isOpen));
+      toggleIcon.textContent = isOpen ? "▲" : "▼";
+    });
+
+    addRecipeForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const newRecipe = {
+        id: "r_" + Date.now(),
+        name: document.getElementById("newName").value.trim(),
+        image: document.getElementById("newImage").value.trim(),
+        cuisine: document.getElementById("newCuisine").value,
+        difficulty: document.getElementById("newDifficulty").value,
+        mealType: document.getElementById("newMealType").value,
+        categories: Array.from(selectedFormCategories),
+        ingredients: document.getElementById("newIngredients").value.trim(),
+        method: document.getElementById("newMethod").value.trim()
+      };
+
+      recipes.unshift(newRecipe);
+      saveRecipes(recipes);
+      renderRecipes();
+
+      addRecipeForm.reset();
+      selectedFormCategories.clear();
+      buildChips(formCategoryChips, selectedFormCategories, () => {});
+      addRecipeForm.classList.remove("open");
+      toggleAddFormBtn.setAttribute("aria-expanded", "false");
+      toggleIcon.textContent = "▼";
+    });
+
+    closeModalBtn.addEventListener("click", closeModal);
+    recipeModal.addEventListener("click", (e) => {
+      if (e.target === recipeModal) closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    // Initial setup (no filters preselected)
+    buildChips(filterCategoryChips, selectedFilterCategories, renderRecipes);
+    buildChips(formCategoryChips, selectedFormCategories, () => {});
+    renderRecipes();
+  </script>
+</body>
+</html>
