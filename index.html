@@ -66,7 +66,7 @@
       border: 1px solid rgba(255, 255, 255, 0.25);
     }
 
-    .btn-auth {
+    .btn-sync {
       background-color: var(--white);
       color: var(--navy);
       border: 1.5px solid var(--white);
@@ -78,7 +78,7 @@
       transition: all 0.2s ease;
     }
 
-    .btn-auth:hover {
+    .btn-sync:hover {
       background-color: var(--light-gray);
       color: var(--charcoal);
     }
@@ -388,6 +388,11 @@
       border-color: var(--teal);
     }
 
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
     /* Recipe Detail Modal Pop-up */
     .modal-backdrop {
       position: fixed;
@@ -478,8 +483,8 @@
     <h1>My Digital Recipe Repository</h1>
     <p>Filter by craving, tap any recipe for details, or add your own dishes below.</p>
     <div class="sync-bar">
-      <span class="sync-status" id="syncStatus">Sign in with Google to sync across devices</span>
-      <button type="button" class="btn-auth" id="authBtn">Sign in with Google</button>
+      <span class="sync-status" id="syncStatus">Connecting to cloud...</span>
+      <button type="button" class="btn-sync" id="refreshSyncBtn">Refresh Sync</button>
     </div>
   </header>
 
@@ -620,7 +625,7 @@
           <textarea id="newMethod" required placeholder="Write step-by-step preparation instructions..."></textarea>
         </div>
 
-        <button type="submit" class="btn-submit">Save Recipe to Repository</button>
+        <button type="submit" class="btn-submit" id="submitRecipeBtn">Save Recipe to Repository</button>
       </form>
     </section>
   </main>
@@ -645,34 +650,11 @@
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signOut,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      onSnapshot,
-      query,
-      orderBy
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    // Replace with your Firebase Web App config from Firebase Console
-    const FIREBASE_CONFIG = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT_ID.appspot.com",
-      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-      appId: "YOUR_APP_ID"
-    };
+  <script>
+    // Replace with your JSONBin.io Bin ID and Master/Access Key
+    const JSONBIN_BIN_ID = "6b0edc2175de94618d3ad6bc";
+    const JSONBIN_API_KEY = "$2a$10$fVSYcHawoncLiNGWh0J1e.k2s7edK.XvJHkfuCgCYF0E9OyHrGPu6";
+    const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`;
 
     const CATEGORY_TAGS = [
       "High protein",
@@ -695,20 +677,13 @@
 
     const DEFAULT_RECIPES = [];
 
-    const app = initializeApp(FIREBASE_CONFIG);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const provider = new GoogleAuthProvider();
-
     let recipes = [...DEFAULT_RECIPES];
     let selectedFilterCategories = new Set();
     let selectedFormCategories = new Set();
-    let currentUser = null;
-    let unsubscribeRecipes = null;
 
     // DOM elements
     const syncStatus = document.getElementById("syncStatus");
-    const authBtn = document.getElementById("authBtn");
+    const refreshSyncBtn = document.getElementById("refreshSyncBtn");
 
     const cuisineFilter = document.getElementById("cuisineFilter");
     const difficultyFilter = document.getElementById("difficultyFilter");
@@ -722,6 +697,7 @@
     const toggleAddFormBtn = document.getElementById("toggleAddFormBtn");
     const toggleIcon = document.getElementById("toggleIcon");
     const addRecipeForm = document.getElementById("addRecipeForm");
+    const submitRecipeBtn = document.getElementById("submitRecipeBtn");
 
     const recipeModal = document.getElementById("recipeModal");
     const closeModalBtn = document.getElementById("closeModalBtn");
@@ -731,76 +707,67 @@
     const modalIngredients = document.getElementById("modalIngredients");
     const modalMethod = document.getElementById("modalMethod");
 
-    function getUserRecipesCollection(uid) {
-      return collection(db, "users", uid, "recipes");
-    }
-
-    function subscribeToUserRecipes(uid) {
-      if (unsubscribeRecipes) {
-        unsubscribeRecipes();
-      }
-      syncStatus.textContent = "Syncing with Firestore...";
-      const q = query(getUserRecipesCollection(uid), orderBy("createdAt", "desc"));
-      unsubscribeRecipes = onSnapshot(
-        q,
-        (snapshot) => {
-          recipes = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-          syncStatus.textContent = `Synced as ${currentUser.email || currentUser.displayName}`;
-          renderRecipes();
-        },
-        (err) => {
-          console.warn("Firestore listener error:", err);
-          syncStatus.textContent = "Sync error — check Firestore rules/config";
-        }
+    function isConfigured() {
+      return (
+        JSONBIN_BIN_ID &&
+        JSONBIN_API_KEY &&
+        JSONBIN_BIN_ID !== "YOUR_BIN_ID_HERE" &&
+        JSONBIN_API_KEY !== "YOUR_API_KEY_HERE"
       );
     }
 
-    async function saveRecipeToCloud(recipe) {
-      if (!currentUser) {
-        alert("Please sign in with Google first to save and sync recipes across devices.");
+    async function loadRecipesFromCloud() {
+      if (!isConfigured()) {
+        syncStatus.textContent = "Add your JSONBin ID & API Key in code to enable sync";
+        recipes = [...DEFAULT_RECIPES];
+        renderRecipes();
+        return;
+      }
+
+      try {
+        syncStatus.textContent = "Syncing from JSONBin...";
+        const res = await fetch(`${JSONBIN_URL}/latest`, {
+          headers: {
+            "X-Master-Key": JSONBIN_API_KEY
+          }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const list = data?.record?.recipes;
+        recipes = Array.isArray(list) ? list : [];
+        syncStatus.textContent = "Cloud synced";
+      } catch (e) {
+        console.warn("Could not load cloud recipes:", e);
+        syncStatus.textContent = "Sync failed — check Bin ID, API key, or connection";
+      }
+      renderRecipes();
+    }
+
+    async function saveRecipesToCloud(updatedRecipes) {
+      if (!isConfigured()) {
+        alert("Please add your JSONBin Bin ID and API Key in Index.html first.");
         return false;
       }
+
       try {
-        syncStatus.textContent = "Saving to cloud...";
-        await setDoc(doc(getUserRecipesCollection(currentUser.uid), recipe.id), recipe);
-        syncStatus.textContent = `Synced as ${currentUser.email || currentUser.displayName}`;
+        syncStatus.textContent = "Saving to JSONBin...";
+        const res = await fetch(JSONBIN_URL, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Master-Key": JSONBIN_API_KEY
+          },
+          body: JSON.stringify({ recipes: updatedRecipes })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        syncStatus.textContent = "Cloud synced";
         return true;
       } catch (e) {
-        console.warn("Could not save recipe:", e);
-        syncStatus.textContent = "Save failed — check connection or rules";
+        console.warn("Could not save cloud recipes:", e);
+        syncStatus.textContent = "Save failed — check Bin ID, API key, or connection";
         return false;
       }
     }
-
-    onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      if (user) {
-        authBtn.textContent = "Sign out";
-        subscribeToUserRecipes(user.uid);
-      } else {
-        if (unsubscribeRecipes) {
-          unsubscribeRecipes();
-          unsubscribeRecipes = null;
-        }
-        recipes = [...DEFAULT_RECIPES];
-        authBtn.textContent = "Sign in with Google";
-        syncStatus.textContent = "Sign in with Google to sync across devices";
-        renderRecipes();
-      }
-    });
-
-    authBtn.addEventListener("click", async () => {
-      try {
-        if (currentUser) {
-          await signOut(auth);
-        } else {
-          await signInWithPopup(auth, provider);
-        }
-      } catch (e) {
-        console.warn("Auth error:", e);
-        syncStatus.textContent = "Sign-in failed — check Authorized Domains";
-      }
-    });
 
     function buildChips(container, targetSet, onToggle) {
       container.innerHTML = "";
@@ -870,10 +837,8 @@
       recipeGrid.innerHTML = "";
 
       if (filtered.length === 0) {
-        const message = currentUser
-          ? "No recipes match this exact combination of filters. Try resetting or loosening a filter."
-          : "No recipes to display yet. Sign in with Google above or add a recipe below.";
-        recipeGrid.innerHTML = `<div class="empty-state">${message}</div>`;
+        recipeGrid.innerHTML =
+          '<div class="empty-state">No recipes match this exact combination of filters, or your repository is empty. Try resetting filters or adding a recipe below.</div>';
         return;
       }
 
@@ -955,6 +920,7 @@
     }
 
     // Event listeners
+    refreshSyncBtn.addEventListener("click", loadRecipesFromCloud);
     cuisineFilter.addEventListener("change", renderRecipes);
     difficultyFilter.addEventListener("change", renderRecipes);
     mealTypeFilter.addEventListener("change", renderRecipes);
@@ -976,6 +942,7 @@
 
     addRecipeForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      submitRecipeBtn.disabled = true;
 
       const newRecipe = {
         id: "r_" + Date.now(),
@@ -986,12 +953,17 @@
         mealType: document.getElementById("newMealType").value,
         categories: Array.from(selectedFormCategories),
         ingredients: document.getElementById("newIngredients").value.trim(),
-        method: document.getElementById("newMethod").value.trim(),
-        createdAt: Date.now()
+        method: document.getElementById("newMethod").value.trim()
       };
 
-      const saved = await saveRecipeToCloud(newRecipe);
+      const nextRecipes = [newRecipe, ...recipes];
+      const saved = await saveRecipesToCloud(nextRecipes);
+      submitRecipeBtn.disabled = false;
+
       if (!saved) return;
+
+      recipes = nextRecipes;
+      renderRecipes();
 
       addRecipeForm.reset();
       selectedFormCategories.clear();
@@ -1012,7 +984,7 @@
     // Initial setup
     buildChips(filterCategoryChips, selectedFilterCategories, renderRecipes);
     buildChips(formCategoryChips, selectedFormCategories, () => {});
-    renderRecipes();
+    loadRecipesFromCloud();
   </script>
 </body>
 </html>
