@@ -287,9 +287,40 @@
       font-weight: 600;
     }
 
+    .see-more-wrap {
+      margin-top: 1.35rem;
+      display: none;
+      justify-content: center;
+    }
+
+    .see-more-wrap.visible {
+      display: flex;
+    }
+
+    .btn-see-more {
+      background-color: var(--white);
+      color: var(--navy);
+      border: 2px solid var(--navy);
+      padding: 0.55rem 1.35rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-see-more:hover {
+      background-color: var(--navy);
+      color: var(--white);
+    }
+
     /* Add / Edit Recipe Box Below Filters */
     .add-recipe-section {
       margin-top: 2.25rem;
+    }
+
+    .add-recipe-section.locked {
+      display: none;
     }
 
     .add-recipe-trigger {
@@ -497,6 +528,10 @@
       margin-top: 0.85rem;
     }
 
+    .modal-actions.locked {
+      display: none;
+    }
+
     .btn-action {
       padding: 0.45rem 0.95rem;
       border-radius: 6px;
@@ -552,10 +587,12 @@
 <body>
   <header>
     <h1>My Digital Recipe Repository</h1>
-    <p>Filter by craving, tap any recipe for details, or add your own dishes below.</p>
+    <p>Filter by craving or tap any recipe for details.</p>
     <div class="sync-bar">
       <span class="sync-status" id="syncStatus">Connecting to cloud...</span>
+      <span class="sync-status" id="modeBadge">View-Only Mode</span>
       <button type="button" class="btn-sync" id="refreshSyncBtn">Refresh Sync</button>
+      <button type="button" class="btn-sync" id="toggleEditModeBtn">Unlock Edit Mode</button>
     </div>
   </header>
 
@@ -621,8 +658,12 @@
     <!-- Filtered Recipes Display -->
     <section class="recipe-grid" id="recipeGrid" aria-live="polite"></section>
 
+    <div class="see-more-wrap" id="seeMoreWrap">
+      <button type="button" class="btn-see-more" id="seeMoreBtn">See More</button>
+    </div>
+
     <!-- Add / Edit Recipe Box Below Cascading Filters -->
-    <section class="add-recipe-section" id="recipeFormSection">
+    <section class="add-recipe-section locked" id="recipeFormSection">
       <button type="button" class="add-recipe-trigger" id="toggleAddFormBtn" aria-expanded="false">
         <span id="formTriggerLabel">+ Add a New Recipe</span>
         <span id="toggleIcon">▼</span>
@@ -713,7 +754,7 @@
       <h3 id="modalTitle"></h3>
       <img id="modalImage" src="" alt="" />
       <div class="active-tags" id="modalTags"></div>
-      <div class="modal-actions">
+      <div class="modal-actions locked" id="modalActions">
         <button type="button" class="btn-action btn-edit" id="editRecipeBtn">Edit Recipe</button>
         <button type="button" class="btn-action btn-delete" id="deleteRecipeBtn">Delete Recipe</button>
       </div>
@@ -731,10 +772,12 @@
   </div>
 
   <script>
-    // Replace with your JSON.io  ID and Master/Access Key
-    const JSONBIN_BIN_ID = "6b0edc2175de94618d3ad6bc";
-    const JSONBIN_API_KEY = "$2a$10$fVSYcHawoncLiNGWh0J1e.k2s7edK.XvJHkfuCgCYF0E9OyHrGPu6";
+    // Replace with your JSONBin.io Bin ID, Master/Access Key, and chosen edit passcode
+    const JSONBIN_BIN_ID = "YOUR_BIN_ID_HERE";
+    const JSONBIN_API_KEY = "YOUR_API_KEY_HERE";
     const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`;
+    const EDIT_PASSCODE = "1273";
+    const INITIAL_VISIBLE_COUNT = 8;
 
     const CATEGORY_TAGS = [
       "High protein",
@@ -762,10 +805,14 @@
     let selectedFormCategories = new Set();
     let activeModalRecipeId = null;
     let editingRecipeId = null;
+    let isEditUnlocked = false;
+    let showAllUnfiltered = false;
 
     // DOM elements
     const syncStatus = document.getElementById("syncStatus");
+    const modeBadge = document.getElementById("modeBadge");
     const refreshSyncBtn = document.getElementById("refreshSyncBtn");
+    const toggleEditModeBtn = document.getElementById("toggleEditModeBtn");
 
     const cuisineFilter = document.getElementById("cuisineFilter");
     const difficultyFilter = document.getElementById("difficultyFilter");
@@ -775,6 +822,8 @@
     const clearFiltersBtn = document.getElementById("clearFiltersBtn");
     const recipeGrid = document.getElementById("recipeGrid");
     const resultsCount = document.getElementById("resultsCount");
+    const seeMoreWrap = document.getElementById("seeMoreWrap");
+    const seeMoreBtn = document.getElementById("seeMoreBtn");
 
     const recipeFormSection = document.getElementById("recipeFormSection");
     const toggleAddFormBtn = document.getElementById("toggleAddFormBtn");
@@ -790,17 +839,56 @@
     const modalTitle = document.getElementById("modalTitle");
     const modalImage = document.getElementById("modalImage");
     const modalTags = document.getElementById("modalTags");
+    const modalActions = document.getElementById("modalActions");
     const editRecipeBtn = document.getElementById("editRecipeBtn");
     const deleteRecipeBtn = document.getElementById("deleteRecipeBtn");
     const modalIngredients = document.getElementById("modalIngredients");
     const modalMethod = document.getElementById("modalMethod");
 
+    function hasAnyFilterActive() {
+      return Boolean(
+        cuisineFilter.value ||
+        difficultyFilter.value ||
+        mealTypeFilter.value ||
+        selectedFilterCategories.size > 0
+      );
+    }
+
+    function updateEditPermissionsUI() {
+      modeBadge.textContent = isEditUnlocked ? "Edit Mode Unlocked" : "View-Only Mode";
+      toggleEditModeBtn.textContent = isEditUnlocked ? "Lock Edit Mode" : "Unlock Edit Mode";
+      recipeFormSection.classList.toggle("locked", !isEditUnlocked);
+      modalActions.classList.toggle("locked", !isEditUnlocked);
+
+      if (!isEditUnlocked) {
+        resetFormState(true);
+      }
+    }
+
+    function handleToggleEditMode() {
+      if (isEditUnlocked) {
+        isEditUnlocked = false;
+        updateEditPermissionsUI();
+        return;
+      }
+
+      const entered = window.prompt("Enter the edit passcode to add, edit, or delete recipes:");
+      if (entered === null) return;
+
+      if (entered === EDIT_PASSCODE) {
+        isEditUnlocked = true;
+        updateEditPermissionsUI();
+      } else {
+        window.alert("Incorrect passcode.");
+      }
+    }
+
     function isConfigured() {
       return (
         JSONBIN_BIN_ID &&
         JSONBIN_API_KEY &&
-        JSONBIN_BIN_ID !== "YOUR_BIN_ID_HERE" &&
-        JSONBIN_API_KEY !== "YOUR_API_KEY_HERE"
+        JSONBIN_BIN_ID !== "6b0edc2175de94618d3ad6bc" &&
+        JSONBIN_API_KEY !== "$2a$10$fVSYcHawoncLiNGWh0J1e.k2s7edK.XvJHkfuCgCYF0E9OyHrGPu6"
       );
     }
 
@@ -808,6 +896,7 @@
       if (!isConfigured()) {
         syncStatus.textContent = "Add your JSONBin ID & API Key in code to enable sync";
         recipes = [...DEFAULT_RECIPES];
+        showAllUnfiltered = false;
         renderRecipes();
         return;
       }
@@ -823,6 +912,7 @@
         const data = await res.json();
         const list = data?.record?.recipes;
         recipes = Array.isArray(list) ? list : [];
+        showAllUnfiltered = false;
         syncStatus.textContent = "Cloud synced";
       } catch (e) {
         console.warn("Could not load cloud recipes:", e);
@@ -832,8 +922,12 @@
     }
 
     async function saveRecipesToCloud(updatedRecipes) {
+      if (!isEditUnlocked) {
+        window.alert("Edit mode is locked. Unlock edit mode first.");
+        return false;
+      }
       if (!isConfigured()) {
-        alert("Please add your JSONBin Bin ID and API Key in Index.html first.");
+        window.alert("Please add your JSONBin Bin ID and API Key in Index.html first.");
         return false;
       }
 
@@ -899,6 +993,7 @@
     }
 
     function startEditingRecipe(recipe) {
+      if (!isEditUnlocked) return;
       editingRecipeId = recipe.id;
       document.getElementById("newName").value = recipe.name || "";
       document.getElementById("newImage").value = recipe.image || "";
@@ -921,6 +1016,7 @@
     }
 
     async function deleteRecipeById(recipeId) {
+      if (!isEditUnlocked) return;
       const target = recipes.find((r) => r.id === recipeId);
       if (!target) return;
 
@@ -939,6 +1035,7 @@
       if (!saved) return;
 
       recipes = nextRecipes;
+      showAllUnfiltered = false;
       if (editingRecipeId === recipeId) {
         resetFormState(true);
       }
@@ -984,21 +1081,40 @@
     function renderRecipes() {
       const filtered = recipes.filter(matchesFilters);
       const activeFilters = getActiveFilterSet();
+      const filtersApplied = hasAnyFilterActive();
 
-      resultsCount.textContent =
-        filtered.length === 1
-          ? "Showing 1 matching recipe"
-          : `Showing ${filtered.length} matching recipes`;
+      const shouldCap = !filtersApplied && !showAllUnfiltered && filtered.length > INITIAL_VISIBLE_COUNT;
+      const visibleRecipes = shouldCap ? filtered.slice(0, INITIAL_VISIBLE_COUNT) : filtered;
+
+      if (filtered.length === 0) {
+        resultsCount.textContent = "Showing 0 matching recipes";
+      } else if (shouldCap) {
+        resultsCount.textContent = `Showing ${visibleRecipes.length} of ${filtered.length} recipes`;
+      } else {
+        resultsCount.textContent =
+          filtered.length === 1
+            ? "Showing 1 matching recipe"
+            : `Showing ${filtered.length} matching recipes`;
+      }
+
+      if (!filtersApplied && filtered.length > INITIAL_VISIBLE_COUNT) {
+        seeMoreWrap.classList.add("visible");
+        seeMoreBtn.textContent = showAllUnfiltered
+          ? "Show Less (First 8)"
+          : `See More (${filtered.length - INITIAL_VISIBLE_COUNT} more)`;
+      } else {
+        seeMoreWrap.classList.remove("visible");
+      }
 
       recipeGrid.innerHTML = "";
 
       if (filtered.length === 0) {
         recipeGrid.innerHTML =
-          '<div class="empty-state">No recipes match this exact combination of filters, or your repository is empty. Try resetting filters or adding a recipe below.</div>';
+          '<div class="empty-state">No recipes match this exact combination of filters, or your repository is empty. Try resetting filters or unlocking edit mode to add a recipe.</div>';
         return;
       }
 
-      filtered.forEach((recipe) => {
+      visibleRecipes.forEach((recipe) => {
         const card = document.createElement("article");
         card.className = "recipe-card";
         card.tabIndex = 0;
@@ -1055,6 +1171,7 @@
       activeModalRecipeId = recipe.id;
       modalTitle.textContent = recipe.name;
       applyImageWithFallback(modalImage, recipe.image, recipe.name);
+      modalActions.classList.toggle("locked", !isEditUnlocked);
 
       modalTags.innerHTML = "";
       const recipeCats = Array.isArray(recipe.categories) ? recipe.categories : [];
@@ -1079,20 +1196,28 @@
 
     // Event listeners
     refreshSyncBtn.addEventListener("click", loadRecipesFromCloud);
+    toggleEditModeBtn.addEventListener("click", handleToggleEditMode);
     cuisineFilter.addEventListener("change", renderRecipes);
     difficultyFilter.addEventListener("change", renderRecipes);
     mealTypeFilter.addEventListener("change", renderRecipes);
+
+    seeMoreBtn.addEventListener("click", () => {
+      showAllUnfiltered = !showAllUnfiltered;
+      renderRecipes();
+    });
 
     clearFiltersBtn.addEventListener("click", () => {
       cuisineFilter.value = "";
       difficultyFilter.value = "";
       mealTypeFilter.value = "";
       selectedFilterCategories.clear();
+      showAllUnfiltered = false;
       buildChips(filterCategoryChips, selectedFilterCategories, renderRecipes);
       renderRecipes();
     });
 
     toggleAddFormBtn.addEventListener("click", () => {
+      if (!isEditUnlocked) return;
       const nextOpen = !addRecipeForm.classList.contains("open");
       setFormOpen(nextOpen);
     });
@@ -1114,6 +1239,7 @@
 
     addRecipeForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!isEditUnlocked) return;
       submitRecipeBtn.disabled = true;
 
       const formPayload = {
@@ -1137,6 +1263,7 @@
       if (!saved) return;
 
       recipes = nextRecipes;
+      showAllUnfiltered = false;
       renderRecipes();
       resetFormState(true);
     });
@@ -1150,6 +1277,7 @@
     });
 
     // Initial setup
+    updateEditPermissionsUI();
     buildChips(filterCategoryChips, selectedFilterCategories, renderRecipes);
     buildChips(formCategoryChips, selectedFormCategories, () => {});
     loadRecipesFromCloud();
